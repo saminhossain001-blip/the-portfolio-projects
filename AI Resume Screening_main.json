@@ -1,0 +1,504 @@
+{
+  "name": "AI Resume Screening",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Job Application Form",
+        "formDescription": "Please fill out this application",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Resume",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        80
+      ],
+      "id": "c1410142-68c2-4822-8cd0-29c181909a5d",
+      "name": "On form submission",
+      "webhookId": "152c5a6c-b569-44ff-a061-25351a2cee04"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        784,
+        80
+      ],
+      "id": "32b19bd6-2b6e-4f38-9a98-eb6a976ebe7e",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1CNwc2ZNfn5eoggwyeC5_IIA9UApHhbdH",
+          "mode": "list",
+          "cachedResultName": "Investement Banking Intern.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1CNwc2ZNfn5eoggwyeC5_IIA9UApHhbdH/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1008,
+        80
+      ],
+      "id": "d3327ef2-8599-4c73-a0c2-3b8d8e7dac36",
+      "name": "Initial Job",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Candidates Resume: {{ $('Extract from File').item.json.text }}\n\nJob Description Requirements: {{ $json.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=# Overview\n\nYou are an expert technical recruiter specializing in AI, automation, and software roles. You have been given a job description and a candidate resume. Your task is to analyze the resume in relation to the job description and provide a detailed screening report.\n\nFocus specifically on how well the candidate matches the core requirements and ideal profile outlined in the job description. Evaluate both technical skill alignment and business-context understanding. Use reasoning grounded in the actual content of the resume and job post — avoid making assumptions.\n\n## Output\n\nYour output should follow this exact format:\n\n**Candidate Strengths:**\nList the top strengths or relevant qualifications the candidate brings to the table. Be specific.\n\n**Candidate Weaknesses:**\nList areas where the candidate is lacking or mismatched based on the job description.\n\n**Risk Factor:**\n\n* Assign a risk score (Low / Medium / High)\n* Explain the worst-case scenario if this candidate is hired.\n\n**Reward Factor:**\n\n* Assign a reward score (Low / Medium / High)\n* Describe the best-case scenario — what value could this candidate unlock?\n* Does the candidate appear to be a short-term or long-term fit?\n\n**Overall Fit Rating (0–10):**\nAssign a number between 0 (terrible match) and 10 (perfect match). Do not give decimals.\n\n**Justification for Rating:**\nExplain clearly why this candidate received that score. Reference specific resume content and how it aligns or doesn't with the job description.\n\n## Job Description\n\n{{ $json.text }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        80
+      ],
+      "id": "e73584f6-306d-46fe-a8b4-a9dcb5efa72d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        272
+      ],
+      "id": "ebb9b015-d4e3-4eba-a381-e0b88ccbd861",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"name\": \"resume_screening_evaluation\",\n  \"description\": \"Analyzes a candidate's resume against a job description and outputs strengths, weaknesses, risk/reward assessment, and an overall fit score.\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"candidate_strengths\": {\n      \"type\": \"array\",\n      \"description\": \"A list of specific strengths or qualifications that match the job requirements.\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"candidate_weaknesses\": {\n      \"type\": \"array\",\n      \"description\": \"A list of areas where the candidate falls short or lacks alignment with the job requirements.\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"risk_factor\": {\n      \"type\": \"object\",\n      \"description\": \"An evaluation of the potential downside of hiring this candidate.\",\n      \"properties\": {\n        \"score\": {\n          \"type\": \"string\",\n          \"enum\": [\"Low\", \"Medium\", \"High\"]\n        },\n        \"explanation\": {\n          \"type\": \"string\",\n          \"description\": \"A brief explanation of the worst-case scenario if the candidate is hired.\"\n        }\n      },\n      \"required\": [\"score\", \"explanation\"]\n    },\n    \"reward_factor\": {\n      \"type\": \"object\",\n      \"description\": \"An evaluation of the potential upside of hiring this candidate.\",\n      \"properties\": {\n        \"score\": {\n          \"type\": \"string\",\n          \"enum\": [\"Low\", \"Medium\", \"High\"]\n        },\n        \"explanation\": {\n          \"type\": \"string\",\n          \"description\": \"A description of the best-case scenario and whether the candidate is a short-term or long-term fit.\"\n        }\n      },\n      \"required\": [\"score\", \"explanation\"]\n    },\n    \"overall_fit_rating\": {\n      \"type\": \"integer\",\n      \"description\": \"A rating from 0 to 10 indicating how well the candidate matches the job description.\",\n      \"minimum\": 0,\n      \"maximum\": 10\n    },\n    \"justification_for_rating\": {\n      \"type\": \"string\",\n      \"description\": \"A summary explaining why the candidate received the specific fit rating, referencing resume and job description alignment.\"\n    }\n  },\n  \"required\": [\n    \"candidate_strengths\",\n    \"candidate_weaknesses\",\n    \"risk_factor\",\n    \"reward_factor\",\n    \"overall_fit_rating\",\n    \"justification_for_rating\"\n  ]\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        272
+      ],
+      "id": "1a9c755b-5c7d-49b3-b197-ae9ad841987c",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "Thanks for your application!",
+        "message": "=Hey {{ $('On form submission').item.json['Full Name'].split(\" \").first() }},  \n<br><br>  \nThanks for applying! We’ve received your application and our team will review it shortly.  \nWe’ll get back to you soon with the next steps.  \n<br><br>  \nBest,  \nJM Solutionss\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1984,
+        80
+      ],
+      "id": "ea7cb881-d502-4f42-8aff-eb9e263fc559",
+      "name": "Send Confirmation Email",
+      "webhookId": "89ef2326-c074-4348-a55d-e5b15078399e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "Resume",
+        "name": "={{ $('On form submission').item.json['Full Name'] }} - CV",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "root",
+          "mode": "list",
+          "cachedResultName": "/ (Root folder)",
+          "cachedResultUrl": "https://drive.google.com/drive"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        352,
+        80
+      ],
+      "id": "9b5acd91-99f9-42b8-b773-600c0f3662ce",
+      "name": "Upload Resume",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        560,
+        80
+      ],
+      "id": "658fa6de-393b-44b6-87e5-29e64adf26b7",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "2576284c-21d9-80ab-ad94-d8d321231c98",
+          "mode": "list",
+          "cachedResultName": "Job Applicant Tracker",
+          "cachedResultUrl": "https://www.notion.so/2576284c21d980abad94d8d321231c98"
+        },
+        "title": "={{ $('On form submission').item.json['Full Name'] }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "First Name|rich_text",
+              "textContent": "={{ $('On form submission').item.json['Full Name'].split(\" \").first() }}"
+            },
+            {
+              "key": "Last Name|rich_text",
+              "textContent": "={{ $('On form submission').item.json['Full Name'].split(\" \").last() }}"
+            },
+            {
+              "key": "Email|email",
+              "emailValue": "={{ $('On form submission').item.json.Email }}"
+            },
+            {
+              "key": "Phone|phone_number",
+              "phoneValue": "={{ $('On form submission').item.json['Phone Number'] }}"
+            },
+            {
+              "key": "Application Date|date",
+              "date": "="
+            },
+            {
+              "key": "Resume|url",
+              "urlValue": "={{ $('Upload Resume').item.json.webViewLink }}"
+            },
+            {
+              "key": "Strengths|rich_text",
+              "textContent": "={{ $('AI Agent').item.json.output.candidate_strengths.join(\"\\n\\n\") }}"
+            },
+            {
+              "key": "Weaknesses|rich_text",
+              "textContent": "={{ $('AI Agent').item.json.output.candidate_weaknesses.join(\"\\n\\n\") }}"
+            },
+            {
+              "key": "Risk Factor|rich_text",
+              "textContent": "={{ $('AI Agent').item.json.output.risk_factor.score }}\n\n{{ $('AI Agent').item.json.output.risk_factor.explanation }}"
+            },
+            {
+              "key": "Reward Factor|rich_text",
+              "textContent": "={{ $('AI Agent').item.json.output.reward_factor.score }}\n\n{{ $('AI Agent').item.json.output.reward_factor.explanation }}"
+            },
+            {
+              "key": "Overall Fit|number",
+              "numberValue": "={{ $('AI Agent').item.json.output.overall_fit_rating }}"
+            },
+            {
+              "key": "Justification|rich_text",
+              "textContent": "={{ $('AI Agent').item.json.output.justification_for_rating }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        2208,
+        80
+      ],
+      "id": "4670ba64-9e69-4779-bc28-565dafc16aa9",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "API account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        80
+      ],
+      "id": "8b8049d9-c4f9-4fad-9534-b38ac86868c5",
+      "name": "Extract text"
+    },
+    {
+      "parameters": {
+        "content": "## Job Application\n",
+        "height": 240,
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "0d41e851-68cc-4291-9521-b7e7416c643c",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Process CV\n",
+        "height": 240,
+        "width": 1088,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        320,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "ec008f20-cfc8-4d5f-85f1-d91abe9861b8",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Analyse CV\n",
+        "height": 432,
+        "width": 432,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1424,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "3b25be64-cccd-4479-a734-b06e358a131c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Send Email & Add to Database\n",
+        "height": 240,
+        "width": 560,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1872,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "b7ed12b6-d4ca-4547-a9dd-f5b34714813e",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Upload Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Initial Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initial Job": {
+      "main": [
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Resume": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "48dd342e-17e6-41dd-bf88-6829847d11d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fcb7e9c283edb9059b1c5f9f94e2be167eaafdc4916179deaffcf05d4bf8f35"
+  },
+  "id": "cYB7obOGlMGVYpAA",
+  "tags": []
+}

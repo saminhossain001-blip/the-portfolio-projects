@@ -1,0 +1,680 @@
+{
+  "name": "Human in the Loop Sales",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Intake Form",
+        "formDescription": "This form will be used ",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "placeholder": "James Lowe",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "user@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company Name",
+              "placeholder": "JM Solutionss"
+            },
+            {
+              "fieldLabel": "Intent",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Lead Generation Service"
+                  },
+                  {
+                    "option": "Content Creation Service"
+                  },
+                  {
+                    "option": "Onboarding Automation service"
+                  },
+                  {
+                    "option": "General Automation Support"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "<$1,000"
+                  },
+                  {
+                    "option": "$1,000-$5,000"
+                  },
+                  {
+                    "option": "$5,000-$9,000"
+                  },
+                  {
+                    "option": "$9,000+"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Project Description",
+              "placeholder": "We are a looking for an automation that ......",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Timeline",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Within 1 week"
+                  },
+                  {
+                    "option": "1 week - 3 weeks"
+                  },
+                  {
+                    "option": "3 weeks+"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        128
+      ],
+      "id": "e9285ff2-2d0f-4083-95a4-895eeb1e7ae5",
+      "name": "On form submission",
+      "webhookId": "b74ec229-8ce0-4ed3-b45d-1882bc8e9f3c"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here is the new lead intake information:\n\nFull Name: {{ $json['Full Name'] }}\n\nCompany Name:{{ $json['Company Name'] }}\n\nIntent:{{ $json.Intent }}\n\nBudget:{{ $json.Budget }}\n\nProject Description:{{ $json['Project Description'] }}\n\nTimeline:{{ $json.Timeline }}\n\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=# Overview\nYou are an expert sales person for an agency that delivers AI solutions. Your job is to respnd to incoming leads by addressing their needs in a professional manner. You will receive information like the lead's project description and timeline and your goal is to convince them that wee are the best AI Agency on the market.\n\n##Tools\nProjects - Use this tool to search through previous projects we've done that can be used to include inside of the email as results\n\n\n##Rules\n1) Keep the email concise and professional and under 100 words\n2) Your main objective is to convice the lead to book in a call. Your job is to make them believe that we can delivery the project they have described and exceed their expecations. \n3) Retrieve information about previous projects to share with the lead to prove that our team is capable of handling their project. Find a similar project we have done to share with the lead. Share the result of how we helped the client.\n4) ALWAYS write the email in HTML with newlines <br><br>\n5) DON'T add any emojis in the email \n\n\n##Final Notes\nSign off emails as Michele, JM Solutionss\nHere is the current date/time: {{ $now }}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        128
+      ],
+      "id": "ced76f41-1ac0-4af9-ab66-89b97dc7e4c9",
+      "name": "Sales Agent"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1UVgCP_kV-u973N7H7ggZPMYaxyP99SzrKIAVIhJuNko",
+          "mode": "list",
+          "cachedResultName": "New Lead Intake",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $json['Full Name'] }}",
+            "Email": "={{ $json.Email }}",
+            "Company Name": "={{ $json['Company Name'] }}",
+            "Intent": "={{ $json.Intent }}",
+            "Budget": "={{ $json.Budget }}",
+            "Project Description": "={{ $json['Project Description'] }}",
+            "Timeline": "={{ $json.Timeline }}",
+            "submittedAt": "={{ $json.submittedAt.toDateTime().format('DD') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Intent",
+              "displayName": "Intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Project Description",
+              "displayName": "Project Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timeline",
+              "displayName": "Timeline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submittedAt",
+              "displayName": "submittedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        256,
+        128
+      ],
+      "id": "11dd87db-ed0c-489f-8649-b9e2fd99a325",
+      "name": "Add New Intake to Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UVgCP_kV-u973N7H7ggZPMYaxyP99SzrKIAVIhJuNko",
+          "mode": "list",
+          "cachedResultName": "New Lead Intake",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Projects Completed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        352
+      ],
+      "id": "b1dbea01-0702-4670-bafe-1efc501b1e2e",
+      "name": "Projects",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc3cc979-4afb-4a62-8434-1d5894f88b74",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ $json.output.subject }}"
+            },
+            {
+              "id": "381184c0-33cb-4318-93fa-a6b017ab2b88",
+              "name": "email_body",
+              "type": "string",
+              "value": "={{ $json.output.email_body }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        976,
+        128
+      ],
+      "id": "5e13e6d8-413a-4715-a3f6-06258a40f253",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"subject\": {\n\t\t\t\"type\": \"string\",\n            \"description\":\"the subject line of the email\"\n\t\t},\n\t\t\"email_body\": {\n\t\t\t\"type\": \"string\",\n           \"description\":\"The body of the email\"\n\t\t\t}\n\t\t},\n      \"required\": [\"subject\",\"email_body\"]\n\t}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1168,
+        544
+      ],
+      "id": "049ed130-6e1a-486c-8e44-068094e18264",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "user@example.com",
+        "subject": "=ACTION REQUIRED: New Lead with Budget of {{ $('On form submission').item.json.Budget }}",
+        "message": "=Hey Michele, we have a new lead and below you can find the email we drafted for this lead to send through:\n\n<h2>PROJECT DESCRIPTION</h2>\n{{ $('On form submission').item.json['Project Description'] }}\n\n\n<h2>EMAIL DRAFTED</h2>\n\n{{ $json.email_body }}\n\n\nPlease provide any feedback if you have",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        128
+      ],
+      "id": "3d58ec0f-223f-47ef-9a24-1875d4ffb60c",
+      "name": "Human in the Loop",
+      "webhookId": "b6cd0383-2378-4006-9c5f-719f47011f62",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.data.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "approved",
+              "description": "The sales agent approved the email and accepted the way it was written. The text that we are classifying intents that it was accepted and that everything was good\n\n\nExample Output:\n\n\"yes\"\n\"that's fine\"\n\"looks good\"\n\"send it through\""
+            },
+            {
+              "category": "denied",
+              "description": "The sales agent denied the email and denied the way it was written. The text that we are classifying intents that it needs updating or changing (usuaally provided with feedback on how to do so)\n\nExample Output:\n\n\"Make it shorter\"\n\"I don't like it\"\n\"it's too long\"\n\"Include another project\"\n\"no\"\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        128
+      ],
+      "id": "6780c37a-629b-44b0-8212-e9bafbb6b0cf",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1296,
+        288
+      ],
+      "id": "ec07b45e-1441-4c29-b2df-f68bdff00bf0",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here is the email that was sent to the Sales Agent:\n\n##EMAIL\n{{ $('Edit Fields').item.json.email_body }}\n\n\n\n##AGENT EMAIL FEEDBACK \n{{ $json.data.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a helpful intellignet email assistant who needs to update a sales email based on the provided feedback\n\n##Tools\nProjects - Use this tool to search through previous projects we've done that can be used to include inside of the email as results\n\n\n##Rules\n1) Keep the email concise and professional \n2) Your main objective is to convice the lead to book in a call. Your job is to make them believe that we can delivery the project they have described and exceed their expecations. \n3) Retrieve information about previous projects to share with the lead to prove that our team is capable of handling their project. Find a similar project we have done to share with the lead. Share the result of how we helped the client.\n4) ALWAYS write the email in HTML with newlines <br><br>\n5) DON'T add any emojis in the email \n\n##Final Notes\nSign off emails as Michele, JM Solutionss\nHere is the current date/time: {{ $now }}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        288
+      ],
+      "id": "654417e6-2614-4e52-b29e-16900b66cbf3",
+      "name": "Email Revision Agent"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "={{ $('Edit Fields').item.json.subject }}",
+        "message": "={{ $('Edit Fields').item.json.email_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1840,
+        112
+      ],
+      "id": "c0f132b3-3cf3-49e8-94da-1ad975d318ae",
+      "name": "Send a message",
+      "webhookId": "544ac436-1809-4fff-90f6-8b10b6332ec2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## New Lead intake\nSo we basically get a new leads request from a form and add it to our sheet databse",
+        "height": 272,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "339d40eb-a3da-476d-b4fc-b7efd890ff48",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Agent Writes Sales Email\nThis agent will be writing the sales email to send to the client",
+        "height": 512,
+        "width": 432,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        448,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "fa256453-320c-4038-9b49-e5e78e166939",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Human in the loop\nWe send an email to agent asking them to check over the email and give feedback which we classify into approved or denied",
+        "height": 512,
+        "width": 688,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "f0f453f8-4959-4cdf-b4a1-b3a4a7ed2945",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Send or Revise\nThese are the last two paths. The ones above, is for sending the email to the lead when it's accepted. The flow below is in the case of the email being denied and the AI will rewrite it as send it back",
+        "height": 512,
+        "width": 576,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1600,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "00c1f874-fa05-4270-b1ae-781d89d1a6f3",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-opus-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        544
+      ],
+      "id": "5f9927f1-eed0-4eb7-a9b1-7dc84b878f0b",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "API account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Add New Intake to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add New Intake to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Sales Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Projects": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Sales Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          },
+          {
+            "node": "Email Revision Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Human in the Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human in the Loop": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Revision Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Revision Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Revision Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Sales Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b7946b71-07b9-4d81-8c7e-6ba06af93fe9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fcb7e9c283edb9059b1c5f9f94e2be167eaafdc4916179deaffcf05d4bf8f35"
+  },
+  "id": "JVClSzdXmqDapIt2",
+  "tags": []
+}
