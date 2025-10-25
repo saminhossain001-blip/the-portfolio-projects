@@ -1,0 +1,3062 @@
+{
+  "name": "For Voice Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calander_slots",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        144
+      ],
+      "id": "59e78029-7459-41d2-8807-3772dda964ad",
+      "name": "Free_time_checker",
+      "webhookId": "355970a0-e5fc-44f1-be81-1fb55b02cba7"
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "user@example.com",
+          "mode": "list",
+          "cachedResultName": "user@example.com"
+        },
+        "timeMin": "={{ $json.body.message.toolCalls[0].function.arguments.start }}",
+        "timeMax": "={{ $json.body.message.toolCalls[0].function.arguments.end }}",
+        "options": {
+          "outputFormat": "availability"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        144
+      ],
+      "id": "b07ebe95-55bf-47bf-9929-24f693694166",
+      "name": "Get availability in a calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aff8d0b3-fc69-4219-b59e-e76d88283bd9",
+              "leftValue": "={{ $json.available }}",
+              "rightValue": "={{ $json.available }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        144
+      ],
+      "id": "e1409345-0bf3-41f1-acee-98ab7d7163d0",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1152,
+        48
+      ],
+      "id": "4d9429e3-15e6-47a6-952f-4c54f3b03ba4",
+      "name": "Respond to Webhook3"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const start = item.json.start?.dateTime || item.json.start?.date;\n  const end = item.json.end?.dateTime || item.json.end?.date;\n\n  if (!start || !end) {\n    return { json: { booked: 'Unknown time' } };\n  }\n\n  const startDate = new Date(start);\n  const endDate = new Date(end);\n\n  // Force formatting in America/New_York\n  const options = { \n    hour: 'numeric', \n    minute: '2-digit', \n    hour12: true, \n    timeZone: 'America/New_York' \n  };\n\n  const startFmt = startDate.toLocaleTimeString('en-US', options);\n  const endFmt = endDate.toLocaleTimeString('en-US', options);\n\n  return {\n    json: {\n      booked: `${startFmt} to ${endFmt}`\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        240
+      ],
+      "id": "8dcfe809-f161-40a8-ad71-7b8ea09387ec",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "booked",
+              "renameField": true,
+              "outputFieldName": "bookedTimes"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        240
+      ],
+      "id": "ca485981-61db-490f-b7e6-cd423b72a40d",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2048,
+        240
+      ],
+      "id": "f08136aa-fb38-4edb-9dbb-02921ad609df",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9998ee9d-9385-4e0e-92ec-b2d91a1cd7be",
+              "name": "message",
+              "type": "string",
+              "value": "=The time from  {{ $('Free_time_checker').item.json.body.message.toolCalls[0].function.arguments.start }} to {{ $('Free_time_checker').item.json.body.message.toolCalls[0].function.arguments.end }} is available for booking"
+            },
+            {
+              "id": "690dd8b5-ea26-4d00-809a-885d0bfdd7d5",
+              "name": "body.message.toolCalls[0].id",
+              "type": "string",
+              "value": "={{ $('Free_time_checker').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "23d99350-a651-476e-af08-88e3e5d85511",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $json.available }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        48
+      ],
+      "id": "81ba070d-e84c-4386-97a1-7dd90e353c0c",
+      "name": "Styles the response"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"{{ $('Free_time_checker').item.json.body.message.toolCalls[0].id }}\",\n      \"result\": {\n        \"status\": \"{{ $json.status }}\",\n        \"message\": \"{{ $json.message }}\"\n      }\n    }\n  ]\n}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        48
+      ],
+      "id": "0a951cf8-7780-46d2-bf8b-c791c47e3b08",
+      "name": "Making it the way Vapi wants"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "user@example.com",
+          "mode": "list",
+          "cachedResultName": "user@example.com"
+        },
+        "timeMin": "={{ $json.start }}",
+        "timeMax": "={{ $json.end }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        928,
+        240
+      ],
+      "id": "4a95ae82-da0b-4920-9b3d-7a553fa0ca07",
+      "name": "Get all events",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c29f345-deeb-420d-a258-2d231fe4e6b5",
+              "name": "start",
+              "type": "string",
+              "value": "={{ $('Free_time_checker').item.json.body.message.toolCalls[0].function.arguments.date + \"T08:00:00-04:00\" }}"
+            },
+            {
+              "id": "0312cd37-4161-42bf-a922-2268f942c535",
+              "name": "end",
+              "type": "string",
+              "value": "={{ $('Free_time_checker').item.json.body.message.toolCalls[0].function.arguments.date + \"T16:00:00-04:00\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        240
+      ],
+      "id": "6d09eec2-20bf-4347-864d-396e130d3d96",
+      "name": "Office time in a specific date"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d8d79638-80ad-4e09-a0e7-438cb30801ff",
+              "name": "status",
+              "type": "string",
+              "value": "unavailable"
+            },
+            {
+              "id": "5e3a077c-aeed-4377-be5f-7b6b2e6ef73f",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.bookedTimes && $json.bookedTimes.length     ? `Booked times: ${$json.bookedTimes.join(', ')}`     : 'No booked times found for this date.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        240
+      ],
+      "id": "3adadc2e-64fc-43a2-b4c3-3483de7f7ff7",
+      "name": "Manner maintain"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"{{ $('Free_time_checker').item.json.body.message.toolCalls[0].id }}\" ,\n      \"result\": {\n        \"status\": \"{{ $json.status }}\",\n        \"message\": \"{{ $json.message }}\",\n        \"bookedTimes\": [{{ $('Aggregate').item.json.bookedTimes }}\n        ]\n      }\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1824,
+        240
+      ],
+      "id": "469f4316-7c34-44e0-adb9-9539e79feba7",
+      "name": "Vapi type response"
+    },
+    {
+      "parameters": {
+        "content": "# calendar_slot",
+        "height": 80,
+        "width": 272,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "880d04cd-1c4b-4b54-bb07-cc0a6d0b1c73",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking_tool",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        656
+      ],
+      "id": "d71969cc-ec7a-4a3d-b62a-cb8ab37ce5ee",
+      "name": "For_Booknig",
+      "webhookId": "306cc31f-7ab2-4f00-8284-86d24c8b83fe"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const escapeStringForJson = (str) => {\n    return str\n        .replace(/\\\\/g, '\\\\\\\\') // Escape backslashes\n        .replace(/\"/g, '\\\\\"')    // Escape double quotes\n        .replace(/\\n/g, '\\\\n')   // Escape newlines\n        .replace(/\\r/g, '\\\\r')   // Escape carriage returns\n        .replace(/\\t/g, '\\\\t');  // Escape tabs\n};\n\n// Escape the notes field\n$input.item.json.notes = escapeStringForJson($input.item.json.notes);\n\nreturn $input.item;\n"
+      },
+      "id": "75c5b56d-578b-41e7-8a9e-47f32fc925d7",
+      "name": "Escape Json",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        704,
+        560
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "e0af7f69-0c89-4a02-a49f-dd5a90e31dff",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ ($json.email || \"\").isEmail() }}",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3dba913c-2afb-43eb-b783-f89e3d83e278",
+      "name": "Has all information",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        480,
+        656
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5e9fa17d-4098-4bde-bbc2-9e2d2493428f",
+      "name": "Respond with Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        928,
+        752
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5cb05b10-e916-459e-84a2-9c314a859a07",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Input Arguments from booking tools').item.json.toolCallId }}"
+            },
+            {
+              "id": "552246f9-7afd-404e-9fb3-cb38c7447359",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "=You must provide an email, name and notes to call this tool"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d0337261-680a-43e2-b0f3-69e492319a3a",
+      "name": "Build Error Response Payload",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        704,
+        752
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eac930a3-ba65-4b0d-b236-aa167d7edb3f",
+              "name": "toolCallId",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "492186b8-e3a3-4ab9-87f4-45d8cbc38c13",
+              "name": "timeZone",
+              "type": "string",
+              "value": "=America/New_York"
+            },
+            {
+              "id": "12aeec42-9414-4d43-8837-1ff747f49305",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.name || \"John Smith\" }}"
+            },
+            {
+              "id": "36673f27-c026-4ad9-81da-ad11e71bbfb6",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.email }}"
+            },
+            {
+              "id": "469ddc00-a399-47a5-8c55-97cd3adf4143",
+              "name": "language",
+              "type": "string",
+              "value": "en"
+            },
+            {
+              "id": "b191cd98-f3f7-48b1-a2e0-2c9e248a4983",
+              "name": "notes",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.notes || \"\"}}"
+            },
+            {
+              "id": "783cb161-65e4-4829-ac90-5c6c2c55585f",
+              "name": "starttime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.start }}"
+            },
+            {
+              "id": "bfcdade9-14c8-4867-8a22-3865a2bcc116",
+              "name": "endtime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.end }}"
+            },
+            {
+              "id": "26ca39ef-48f5-41ed-990e-40c2a26d6132",
+              "name": "Tittle",
+              "type": "string",
+              "value": "=Appointment with {{ $json.body.message.toolCalls[0].function.arguments.name }}"
+            },
+            {
+              "id": "43575f7a-3873-4d74-90c5-4467c7779514",
+              "name": "customer_number",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2518002c-8586-4032-8077-76c46795baab",
+      "name": "Input Arguments from booking tools",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        256,
+        656
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "user@example.com",
+          "mode": "list",
+          "cachedResultName": "user@example.com"
+        },
+        "start": "={{ $json.starttime }}",
+        "end": "={{ $json.endtime }}",
+        "additionalFields": {
+          "allday": "no",
+          "attendees": [
+            "={{ $json.email }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ $('For_Booknig').item.json.body.message.toolCalls[0].function.arguments.notes }}",
+          "showMeAs": "opaque",
+          "summary": "={{ $json.Tittle }}"
+        }
+      },
+      "id": "1b82ebd8-c17f-4da9-a84d-a3b969336150",
+      "name": "Create Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "position": [
+        1152,
+        560
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfor (const item of items) {\n  const startTimeUTC = item.json.starttime;\n  const endTimeUTC   = item.json.endtime;\n\n  // Force everything into New York time (ignore incoming timeZone if you want consistency)\n  const targetTimeZone = \"America/New_York\";\n\n  // Basic validation\n  if (!startTimeUTC || !endTimeUTC) {\n    console.log(`Skipping item due to missing time data. Item JSON: ${JSON.stringify(item.json)}`);\n    item.json.conversionError = \"Missing starttime or endtime\";\n    continue;\n  }\n\n  try {\n    // --- Start Time Conversion ---\n    const startDt = luxon.DateTime.fromISO(startTimeUTC, { zone: \"utc\" });\n    const startDtTargetZone = startDt.setZone(targetTimeZone);\n\n    if (!startDtTargetZone.isValid) {\n      throw new Error(`Failed to convert start time. Reason: ${startDtTargetZone.invalidReason || \"Unknown\"}`);\n    }\n\n    item.json.starttime = startDtTargetZone.toISO();\n\n    // --- End Time Conversion ---\n    const endDt = luxon.DateTime.fromISO(endTimeUTC, { zone: \"utc\" });\n    const endDtTargetZone = endDt.setZone(targetTimeZone);\n\n    if (!endDtTargetZone.isValid) {\n      throw new Error(`Failed to convert end time. Reason: ${endDtTargetZone.invalidReason || \"Unknown\"}`);\n    }\n\n    item.json.endtime = endDtTargetZone.toISO();\n\n    // Clear any previous error\n    delete item.json.conversionError;\n\n  } catch (error) {\n    // Safely extract the message\n    const message = error instanceof Error ? error.message : String(error);\n\n    // Use console.log to avoid TS complaints about console.error\n    console.log(`Error converting time for item: ${JSON.stringify(item.json)}. Error: ${message}`);\n\n    // Store the error message in the item\n    item.json.conversionError = message;\n  }\n}\n\n// Return the modified array of items\nreturn items;"
+      },
+      "id": "0a1ca471-e596-4bb3-81a5-2bf1ca0d317e",
+      "name": "Convert time to America / New_York",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        928,
+        560
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "function replaceValue(value) {\n  if (typeof value === \"string\" && value.includes(\"no_available_users_found_error\")) {\n    return \"This time slot is no longer available.\";\n  }\n  return value;\n}\n\n$input.item.json.message = replaceValue($input.item.json.error?.description);\n\nreturn $input.item;"
+      },
+      "id": "11d99e79-088e-4ca6-9c1f-72b4e469ba16",
+      "name": "Add Friendly Error",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1376,
+        656
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"{{ $json.id }}\",\n      \"result\": {\n        \"status\": \"{{ $json.status }}\",\n        \"message\": \"{{ $json.message }}\"\n      }\n    }\n  ]\n}\n\n",
+        "options": {}
+      },
+      "id": "b984b5c1-7d84-43bd-a944-8d2d303424a6",
+      "name": "Error Response",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1824,
+        656
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2048,
+        560
+      ],
+      "id": "f2d867b1-b367-4049-8251-597cbf230323",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "05bbc797-b781-489c-ab70-e234fe17eb62",
+              "name": "id",
+              "type": "number",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "id": "4bb68abf-18c8-4445-b446-21667abd95aa",
+              "name": "description",
+              "type": "string",
+              "value": "={{ $json.description }}"
+            },
+            {
+              "id": "74a98b77-b9fe-40cc-84c8-fc7303c5cfa6",
+              "name": "startTime",
+              "type": "string",
+              "value": "={{ $json.start.dateTime }}"
+            },
+            {
+              "id": "2934d6a7-9e6b-4038-891c-0b05ba18cb21",
+              "name": "endTime",
+              "type": "string",
+              "value": "={{ $json.end.dateTime }}"
+            },
+            {
+              "id": "10f091c8-5e52-40dc-a294-87625be9af99",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $json.status }}"
+            },
+            {
+              "id": "cdc5e1ab-a29b-447f-8343-ff1c1b168717",
+              "name": "Timezone",
+              "type": "string",
+              "value": "={{ $json.end.timeZone }}"
+            },
+            {
+              "id": "f5b6820c-ab4b-496c-9957-f86753243388",
+              "name": "attendees",
+              "type": "array",
+              "value": "={{ $json.attendees }}"
+            },
+            {
+              "id": "b39a06a5-4fbf-4fdf-9d9a-a07dcb37d157",
+              "name": "hangoutLink",
+              "type": "string",
+              "value": "={{ $json.hangoutLink }}"
+            },
+            {
+              "id": "345f49fc-93bc-48b8-9ced-326139a82119",
+              "name": "Title",
+              "type": "string",
+              "value": "={{ $json.summary }}"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "id": "a8975555-2136-4d99-bfce-669c7332fe43",
+      "name": "Booking Payload",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1600,
+        464
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2c3894da-7bf7-4a35-95c0-d3d9199dd0ad",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Input Arguments from booking tools').item.json.toolCallId }}"
+            },
+            {
+              "id": "685c67c7-a30b-4bcc-b9ba-827c4b570548",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "={{ $json.status }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e235de60-b349-4f94-8228-c30224b5401d",
+      "name": "Success Response",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1824,
+        464
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "content": "# booking_tool",
+        "height": 80,
+        "width": 272,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "c1e4fc25-e098-4c00-abc4-af115f1b38d4",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "48a6bdf4-71b9-4e1f-9bb4-98ac6a98e5f1",
+              "name": "message",
+              "type": "string",
+              "value": "You must provide the name, email, and phone number of the attendee, along with the start time and end time that the attendee requested"
+            },
+            {
+              "id": "99c2204b-1731-458d-bcff-eda716bfbc1f",
+              "name": "status",
+              "type": "string",
+              "value": "failed to book"
+            },
+            {
+              "id": "cd35c226-f62b-416e-8175-bdeb29850cbe",
+              "name": "id",
+              "type": "string",
+              "value": "={{ $('For_Booknig').item.json.body.message.toolCalls[0].id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        656
+      ],
+      "id": "fbc9c354-3539-4da2-a197-d6468508366a",
+      "name": "Formatting the data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "93edb139-621f-474a-b23a-e8b924d3fe33",
+              "leftValue": "={{ $json.attendees[0].email }}",
+              "rightValue": "={{ $('collecting data').item.json.email }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        1072
+      ],
+      "id": "8c320284-5891-411f-9228-4a4989b179b0",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "previous_booking_check",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        1072
+      ],
+      "id": "b2153b6f-de3e-4f3b-bd83-9ed14f623d26",
+      "name": "previous_booking_check",
+      "webhookId": "14174ade-ae3f-4bf7-afe5-fd5fbef73482"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "user@example.com",
+          "mode": "list",
+          "cachedResultName": "user@example.com"
+        },
+        "timeMax": "={{$now.plus({ months: 2 })}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        1072
+      ],
+      "id": "00a16be6-3148-4f55-861c-1de1b67f1f61",
+      "name": "Get all events of next 2 months",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1824,
+        1072
+      ],
+      "id": "aa6ab451-0f62-4779-976b-d119262979ce",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "start.dateTime"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        1168
+      ],
+      "id": "afe7621c-9fbe-4a59-995e-957980cfd363",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1d5ead0-e950-4375-a74b-3abd147e76a8",
+              "leftValue": "={{ $('Get all events of next 2 months').item.json.attendees[0].email }}",
+              "rightValue": "={{ $('collecting data').item.json.email }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        1168
+      ],
+      "id": "a1e048e7-505e-4960-b15a-7a3c98f2b986",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d6289c1c-ba95-47cb-96e5-5329bce6c936",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.name }}"
+            },
+            {
+              "id": "625a08a9-bb94-4010-bc6d-e9625bafeee4",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        1072
+      ],
+      "id": "fadae624-5b87-48ac-91d7-95290e7a9a6c",
+      "name": "collecting data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "57c8a46e-a87d-419b-b3a3-2748803f7c0c",
+              "name": "startTime",
+              "type": "string",
+              "value": "={{ $json.start.dateTime }}"
+            },
+            {
+              "id": "a27bb806-ab56-45b8-8357-b3a5c3f80a4a",
+              "name": "endTime",
+              "type": "string",
+              "value": "={{ $json.end.dateTime }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        976
+      ],
+      "id": "98acd0c1-ee37-4dae-b860-7e9da4ac3014",
+      "name": "collecting data again"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const start = item.json.startTime;\n  const end = item.json.endTime;\n\n  if (!start || !end) {\n    return { json: { message: \"Unknown booking time\" } };\n  }\n\n  const timeOptions = { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/New_York' };\n  const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' };\n\n  const startDate = new Date(start);\n  const endDate = new Date(end);\n\n  const startFmt = startDate.toLocaleTimeString('en-US', timeOptions);\n  const endFmt = endDate.toLocaleTimeString('en-US', timeOptions);\n  const dateFmt = startDate.toLocaleDateString('en-US', dateOptions);\n\n  return {\n    json: {\n      message: `You had a booking from ${startFmt} to ${endFmt} on ${dateFmt}`\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        976
+      ],
+      "id": "fa0ed083-c9ab-4c36-8b29-e5fff85f2a03",
+      "name": "Creating a message"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e965c171-65e7-457b-b07b-ec15944fb007",
+              "name": "toolCallId",
+              "type": "string",
+              "value": "={{ $('previous_booking_check').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "32e8e3fc-b469-4584-9886-4ef5a134ba07",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.message }}"
+            },
+            {
+              "id": "4a701bf2-87ef-4bbc-bea6-1a07bc43be0d",
+              "name": "status",
+              "type": "string",
+              "value": "found"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        976
+      ],
+      "id": "0b90fdb6-9beb-480f-adfb-1a8429a9f1f0",
+      "name": "Preparing for vapi"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"{{ $json.toolCallId }}\",\n      \"result\": {\n        \"status\": \"{{ $json.status }}\",\n        \"message\": \"{{ $json.message }}\"\n      }\n    }\n  ]\n}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        976
+      ],
+      "id": "00c868d5-d633-45a8-8bdc-def5f269f6e4",
+      "name": "full vapi style transforming"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "509d618d-e77c-4c2b-ae87-032e1fec55af",
+              "name": "message",
+              "type": "string",
+              "value": "This person had no previous booking"
+            },
+            {
+              "id": "ccbf58d9-7b47-4f97-8ef8-ace1f8c4bd64",
+              "name": "toolCallId",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "c7ef9dfd-f3e3-40ca-8471-667a327cf983",
+              "name": "status",
+              "type": "string",
+              "value": "not found"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        1168
+      ],
+      "id": "f4986e12-08d6-41ba-a3d0-9c4f3728d0a6",
+      "name": "preparing for vapi"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"{{ $json.toolCallId }}\",\n      \"result\": {\n        \"status\": \"{{ $json.status }}\",\n        \"message\": \"{{ $json.message }}\"\n      }\n    }\n  ]\n}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        1168
+      ],
+      "id": "3bd390fd-4182-456c-856a-4484ee2375f6",
+      "name": "full vapi style"
+    },
+    {
+      "parameters": {
+        "content": "# previous_booking_check",
+        "height": 96,
+        "width": 432,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        928
+      ],
+      "typeVersion": 1,
+      "id": "8ef71ddd-9b18-4bb8-93cc-c22ed9fcfdd0",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "startTime": "={{ $json.startTime }}",
+            "endTime": "={{ $json.endTime }}",
+            "status": "={{ $json.status }}",
+            "description": "={{ $json.description }}",
+            "email": "={{ $json.attendees[0].email }}",
+            "responseStatus": "={{ $json.attendees[0].responseStatus }}",
+            "hangoutLink": "={{ $json.hangoutLink }}",
+            "title": "={{ $json.Title }}",
+            "number": "={{ $json.customer_number }}",
+            "name": "={{ $json.attendee.name }}",
+            "eventId": "={{ $json.event.id }}"
+          },
+          "matchingColumns": [
+            "eventId"
+          ],
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "startTime",
+              "displayName": "startTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "endTime",
+              "displayName": "endTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "responseStatus",
+              "displayName": "responseStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hangoutLink",
+              "displayName": "hangoutLink",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "number",
+              "displayName": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        560
+      ],
+      "id": "49272b79-f16c-4093-8c29-55291b42bcee",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b103265d-86da-4256-994d-85a78f33f933",
+              "name": "startTime",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.startTime }}"
+            },
+            {
+              "id": "a8e6e9c5-6ebb-48d8-951f-b007bed2421d",
+              "name": "endTime",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.endTime }}"
+            },
+            {
+              "id": "d4bcb1d1-043a-4205-8488-0a67b4e7b582",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.status }}"
+            },
+            {
+              "id": "92ac8c99-ad94-4b3c-9c5e-ba032dac2255",
+              "name": "description",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.description }}"
+            },
+            {
+              "id": "98c5653d-1e0e-4a6a-8630-17802d437593",
+              "name": "attendees[0].email",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.attendees[0].email }}"
+            },
+            {
+              "id": "f94bdfc1-dc74-4675-ad29-19244fb21ebe",
+              "name": "attendees[0].responseStatus",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.attendees[0].responseStatus }}"
+            },
+            {
+              "id": "12bd5ed5-4934-4c19-a9b9-54fe989eaa4f",
+              "name": "hangoutLink",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.hangoutLink }}"
+            },
+            {
+              "id": "5b1f9356-7d62-4999-ae4e-86f3f20d72bf",
+              "name": "attendee.name",
+              "type": "string",
+              "value": "={{ $('For_Booknig').item.json.body.message.toolCalls[0].function.arguments.name }}"
+            },
+            {
+              "id": "6e93805e-8754-4f92-870f-7b46525f3eb3",
+              "name": "call.id",
+              "type": "string",
+              "value": "={{ $('For_Booknig').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "f174e2be-3230-4fc9-970b-971aff6e9b8e",
+              "name": "assistant.name",
+              "type": "string",
+              "value": "={{ $('For_Booknig').item.json.body.message.toolCalls[0].function.name }}"
+            },
+            {
+              "id": "a4bc9d70-7d51-487f-b622-433e767ef71f",
+              "name": "event.id",
+              "type": "string",
+              "value": "={{ $('Create Event').item.json.id }}"
+            },
+            {
+              "id": "9259b1d3-3658-4ab5-b434-364e6a84d145",
+              "name": "Title",
+              "type": "string",
+              "value": "={{ $('Booking Payload').item.json.Title }}"
+            },
+            {
+              "id": "2102a7be-5d74-458f-bafd-21651e24adb1",
+              "name": "customer_number",
+              "type": "string",
+              "value": "={{ $('Input Arguments from booking tools').item.json.customer_number}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7664cf35-db57-4a61-b484-f13faa5dc9d0",
+      "name": "Information to be Saved in Airtable1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2272,
+        560
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5cb05b10-e916-459e-84a2-9c314a859a07",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Update_tool').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "552246f9-7afd-404e-9fb3-cb38c7447359",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "=You must provide an email, name , previous starttime & endtime and resceduled starttime to call this tool"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16b67000-0035-4f99-b525-ef264a919813",
+      "name": "Build Error Response Payload2",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        704,
+        1680
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f6388ab-a233-4643-9b28-917ad6bdfe22",
+              "name": "Calls[0].id",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "40888d2c-b99d-401d-a6b9-944ba41543c6",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.name }}"
+            },
+            {
+              "id": "17be6cf6-8c48-4a4e-a0e8-b5b714f94242",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.email }}"
+            },
+            {
+              "id": "d06fd547-39c1-457b-8422-393f140aead6",
+              "name": "starttime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.oldStartTime }}"
+            },
+            {
+              "id": "c224df67-ec82-40f3-9af2-3472731a57fa",
+              "name": "endtime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.oldEndTime }}"
+            },
+            {
+              "id": "b2fb0887-5545-409c-bba8-fae76a71f660",
+              "name": "call.id",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "19efa4c6-25e0-4fe8-a00e-0b37f16b6de0",
+              "name": "Rescheduled_starttime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.resheduledStartTime }}"
+            },
+            {
+              "id": "ad47dfdb-66fa-478d-899f-1d9d202aac6f",
+              "name": "Rescheduled_endttime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.resheduledEndTime }}"
+            },
+            {
+              "id": "6d1bf6c0-a4b4-41d4-826e-e7c73f920905",
+              "name": "customer_number",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "98c86cd9-cb62-41b4-8306-68f89fb17c6d",
+      "name": "Input Arguments from updateslot tool",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        256,
+        1584
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "87304425-5f17-4637-8aa3-cd84b2f8d856",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.name }}",
+              "rightValue": ""
+            },
+            {
+              "id": "fdc6ffb0-f234-4869-8f5e-482c394ab860",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.email }}",
+              "rightValue": ""
+            },
+            {
+              "id": "7950d7bc-7416-48b6-8ec5-a635a9161013",
+              "operator": {
+                "type": "dateTime",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.Rescheduled_starttime }}",
+              "rightValue": "={{ $json.Rescheduledtime }}"
+            },
+            {
+              "id": "aa54ee15-1273-48b0-863f-939597af04e6",
+              "operator": {
+                "type": "dateTime",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.Rescheduled_endttime }}",
+              "rightValue": ""
+            },
+            {
+              "id": "8ceefa9d-360c-48b6-8faf-e156459f2c07",
+              "operator": {
+                "type": "dateTime",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.starttime }}",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "07217e2c-39dd-4a51-b672-744930bd5fe5",
+      "name": "Checks if required info is provided.",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        480,
+        1584
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "11dd1caa-614b-4aee-8797-cf0b0bbdcf07",
+      "name": "Response with Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        928,
+        1680
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "user@example.com",
+          "mode": "list",
+          "cachedResultName": "user@example.com"
+        },
+        "eventId": "={{ $json.eventId }}",
+        "updateFields": {
+          "allday": "no",
+          "end": "={{ $('Checks if required info is provided.').item.json.Rescheduled_endttime }}",
+          "start": "={{ $('Checks if required info is provided.').item.json.Rescheduled_starttime }}"
+        }
+      },
+      "id": "9b01a53f-b185-4ba5-83ea-1e3bff194dae",
+      "name": "Update Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "position": [
+        928,
+        1488
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "074d1ef3-e96b-4149-a12c-b8aa71c9c117",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Update_tool').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "098bb88d-9b17-4aeb-850c-819406aa0f3b",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "={{ $json.status }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0958128-a8f0-41ff-8cca-985a9ec45285",
+      "name": "Response & call_id",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1376,
+        1392
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n    \"results\":[\n        {\n            \"toolCallId\":\"{{ $json.results[0].toolCallId }}\",\n            \"result\":\"{{ $json.results[0].result }}\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "id": "1c786923-e10e-4671-9927-274b942229f2",
+      "name": "Respond to Vapi about Updating slots",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1600,
+        1392
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "number",
+              "keyValue": "={{ $json.customer_number }}"
+            },
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        704,
+        1488
+      ],
+      "id": "601ca83f-50fd-4fd4-abd7-11eae27cad5a",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "eventId",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "eventId": "={{ $json.id }}",
+            "startTime": "={{ $json.start.dateTime }}",
+            "endTime": "={{ $json.end.dateTime }}",
+            "title": "={{ $json.summary }}",
+            "status": "={{ $json.status }}",
+            "email": "={{ $json.attendees[0].email }}",
+            "responseStatus": "={{ $json.attendees[0].responseStatus }}",
+            "hangoutLink": "={{ $json.hangoutLink }}",
+            "number": "={{ $('Input Arguments from updateslot tool').item.json.customer_number }}",
+            "name": "={{ $('Input Arguments from updateslot tool').item.json.name }}",
+            "description": "={{ $('Update_tool').item.json.body.message.toolCalls[0].function.arguments.notes }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "startTime",
+              "displayName": "startTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "endTime",
+              "displayName": "endTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "responseStatus",
+              "displayName": "responseStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hangoutLink",
+              "displayName": "hangoutLink",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "number",
+              "displayName": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        1392
+      ],
+      "id": "b492de6c-cdde-47ac-9bbd-7efba6dadb04",
+      "name": "Update row(s)"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "update_tool",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9aea5c3f-29a2-4843-bf35-bfda443f63f9",
+      "name": "Update_tool",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        32,
+        1584
+      ],
+      "webhookId": "66b278fe-97d1-4413-b6dd-4288d8ec66b2",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "074d1ef3-e96b-4149-a12c-b8aa71c9c117",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Update_tool').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "098bb88d-9b17-4aeb-850c-819406aa0f3b",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "={{ $json.error }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3036397c-3be4-4738-8e42-5f2b7a1b2c76",
+      "name": "Response & call_id1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1152,
+        1584
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1376,
+        1584
+      ],
+      "id": "0c39cd18-d2f2-41bd-a54a-8812740df6ed",
+      "name": "Respond to Webhook4"
+    },
+    {
+      "parameters": {
+        "content": "# update_tool",
+        "height": 80,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        1408
+      ],
+      "typeVersion": 1,
+      "id": "d06ecfda-7805-4036-8b44-928085a702cc",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# Cancel Slots",
+        "height": 80,
+        "width": 250,
+        "color": 4
+      },
+      "id": "8ea803d2-0c05-41c8-9966-709d1d0dba22",
+      "name": "Sticky Note CancelSlot Webhook",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        1936
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f6388ab-a233-4643-9b28-917ad6bdfe22",
+              "name": "Calls[0].id",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "40888d2c-b99d-401d-a6b9-944ba41543c6",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.name }}"
+            },
+            {
+              "id": "17be6cf6-8c48-4a4e-a0e8-b5b714f94242",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.email }}"
+            },
+            {
+              "id": "d06fd547-39c1-457b-8422-393f140aead6",
+              "name": "starttime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.startTIme }}"
+            },
+            {
+              "id": "43733214-20da-466a-81b9-02ff884a2bcb",
+              "name": "endTime",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.endTime }}"
+            },
+            {
+              "id": "b2fb0887-5545-409c-bba8-fae76a71f660",
+              "name": "call.id",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCallList[0].id }}"
+            },
+            {
+              "id": "8d528786-75d7-466e-8e8f-2013e4638bc2",
+              "name": "customer_number",
+              "type": "string",
+              "value": "={{ $json.body.message.toolCalls[0].function.arguments.number }}"
+            },
+            {
+              "id": "c0d3bd2e-fc9f-4635-8b94-fbeb7fcc793a",
+              "name": "cancel_note",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6c0a49ab-33fc-4ddf-be85-3be4604f4568",
+      "name": "Input Arguments from cancelslot tool",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        256,
+        2096
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "87304425-5f17-4637-8aa3-cd84b2f8d856",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.name }}",
+              "rightValue": ""
+            },
+            {
+              "id": "fdc6ffb0-f234-4869-8f5e-482c394ab860",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.email }}",
+              "rightValue": ""
+            },
+            {
+              "id": "c0b869e4-9490-4c01-b138-835bb34eb1ba",
+              "operator": {
+                "type": "dateTime",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.starttime }}",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "66ec9bcf-732c-435b-b9e9-c60cc04261d2",
+      "name": "Checks if required info is provided for cancelation",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        480,
+        2096
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5cb05b10-e916-459e-84a2-9c314a859a07",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Cancel_tool').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "552246f9-7afd-404e-9fb3-cb38c7447359",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "=You must provide an email, name and starttime to call this tool"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2d38b37-9a23-4364-923a-38c9105ae9a4",
+      "name": "Build Error Response",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        704,
+        2192
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0f7c6728-507d-430d-8d54-379fe7e60783",
+      "name": "Respond with Error to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        928,
+        2192
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "user@example.com",
+          "mode": "list",
+          "cachedResultName": "user@example.com"
+        },
+        "eventId": "={{ $json.eventId }}",
+        "options": {
+          "sendUpdates": "all"
+        }
+      },
+      "id": "cc60e9e9-6604-44d5-aa4d-220e39982994",
+      "name": "Delete Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "position": [
+        928,
+        2000
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "074d1ef3-e96b-4149-a12c-b8aa71c9c117",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Cancel_tool').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "098bb88d-9b17-4aeb-850c-819406aa0f3b",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "=Deleted Successfully"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "69c1f4af-75ec-4083-a524-19491ba26095",
+      "name": "Call_id & Response",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1376,
+        1904
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n    \"results\":[\n        {\n            \"toolCallId\":\"{{ $json.results[0].toolCallId }}\",\n            \"result\":\"{{ $json.results[0].result }}\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "id": "4a7b6542-61d0-4fbc-88f1-3313ae17d3a3",
+      "name": "Respond to Vapi about cancelation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1600,
+        1904
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "number",
+              "keyValue": "={{ $json.customer_number }}"
+            },
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        704,
+        2000
+      ],
+      "id": "4ec2d70a-e84e-480c-89d3-e6997fa299e2",
+      "name": "Get row(s)1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cancel_tool",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "644740f4-87a4-4b1f-be10-21ae9811cfc0",
+      "name": "Cancel_tool",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        32,
+        2096
+      ],
+      "webhookId": "00fedd5a-c03d-4302-b8e0-22c79f26ed05",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "eventId",
+              "keyValue": "={{ $('Get row(s)1').item.json.eventId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        1904
+      ],
+      "id": "be976f6e-72a0-470c-8dac-177956a4c423",
+      "name": "Delete row(s)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "074d1ef3-e96b-4149-a12c-b8aa71c9c117",
+              "name": "results[0].toolCallId",
+              "type": "string",
+              "value": "={{ $('Cancel_tool').item.json.body.message.toolCalls[0].id }}"
+            },
+            {
+              "id": "098bb88d-9b17-4aeb-850c-819406aa0f3b",
+              "name": "results[0].result",
+              "type": "string",
+              "value": "={{ $json.error }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e60fad56-d612-455f-b9aa-778af4d3ff62",
+      "name": "Call_id & Response1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1152,
+        2096
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n    \"results\":[\n        {\n            \"toolCallId\":\"{{ $json.results[0].toolCallId }}\",\n            \"result\":\"{{ $json.results[0].result }}\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "id": "2a53aeec-66ad-4378-b6c9-652560c572f4",
+      "name": "Respond to Vapi about cancelation1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1376,
+        2096
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        256,
+        2528
+      ],
+      "id": "7072832e-e1bc-49e6-a3d2-d311b5f81da9",
+      "name": "Get row(s)2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8a8f7fb8-2086-46ed-8fae-da61f4fe7e9d",
+              "leftValue": "={{ $json.endTime }}",
+              "rightValue": "={{ $now.minus({ days: 30 }) }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        2528
+      ],
+      "id": "a5ec1b30-e597-434a-9a67-dd8ff570debc",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "sfgVR2Fp6Kx0W8p4",
+          "mode": "list",
+          "cachedResultName": "For Voice Agent",
+          "cachedResultUrl": "/projects/JQS65bdY7ARM8R9o/datatables/sfgVR2Fp6Kx0W8p4"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Get row(s)2').item.json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        704,
+        2528
+      ],
+      "id": "3649da7d-422a-4238-9025-a10c9c26ca75",
+      "name": "Delete row(s)1"
+    },
+    {
+      "parameters": {
+        "content": "# Old info deleting tool",
+        "height": 80,
+        "width": 384,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        16,
+        2368
+      ],
+      "typeVersion": 1,
+      "id": "51643007-512b-4f30-aaa7-7f33245d31c1",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        32,
+        2528
+      ],
+      "id": "9e6cc034-69a2-404a-8d91-9cd2499a3122",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Free_time_checker": {
+      "main": [
+        [
+          {
+            "node": "Get availability in a calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get availability in a calendar": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Styles the response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Office time in a specific date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Manner maintain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Styles the response": {
+      "main": [
+        [
+          {
+            "node": "Making it the way Vapi wants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Making it the way Vapi wants": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all events": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Office time in a specific date": {
+      "main": [
+        [
+          {
+            "node": "Get all events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manner maintain": {
+      "main": [
+        [
+          {
+            "node": "Vapi type response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi type response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escape Json": {
+      "main": [
+        [
+          {
+            "node": "Convert time to America / New_York",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has all information": {
+      "main": [
+        [
+          {
+            "node": "Escape Json",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Response Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response Payload": {
+      "main": [
+        [
+          {
+            "node": "Respond with Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Arguments from booking tools": {
+      "main": [
+        [
+          {
+            "node": "Has all information",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert time to America / New_York": {
+      "main": [
+        [
+          {
+            "node": "Create Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For_Booknig": {
+      "main": [
+        [
+          {
+            "node": "Input Arguments from booking tools",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Friendly Error": {
+      "main": [
+        [
+          {
+            "node": "Formatting the data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "main": [
+        [
+          {
+            "node": "Booking Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Friendly Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Payload": {
+      "main": [
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatting the data": {
+      "main": [
+        [
+          {
+            "node": "Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "previous_booking_check": {
+      "main": [
+        [
+          {
+            "node": "collecting data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all events of next 2 months": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "collecting data again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "preparing for vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "collecting data": {
+      "main": [
+        [
+          {
+            "node": "Get all events of next 2 months",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "collecting data again": {
+      "main": [
+        [
+          {
+            "node": "Creating a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Creating a message": {
+      "main": [
+        [
+          {
+            "node": "Preparing for vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparing for vapi": {
+      "main": [
+        [
+          {
+            "node": "full vapi style transforming",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "full vapi style transforming": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "preparing for vapi": {
+      "main": [
+        [
+          {
+            "node": "full vapi style",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "full vapi style": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Information to be Saved in Airtable1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook2": {
+      "main": [
+        []
+      ]
+    },
+    "Information to be Saved in Airtable1": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response Payload2": {
+      "main": [
+        [
+          {
+            "node": "Response with Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Arguments from updateslot tool": {
+      "main": [
+        [
+          {
+            "node": "Checks if required info is provided.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checks if required info is provided.": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Response Payload2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Event": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response & call_id1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response & call_id": {
+      "main": [
+        [
+          {
+            "node": "Respond to Vapi about Updating slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Update Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Response & call_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_tool": {
+      "main": [
+        [
+          {
+            "node": "Input Arguments from updateslot tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response & call_id1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Arguments from cancelslot tool": {
+      "main": [
+        [
+          {
+            "node": "Checks if required info is provided for cancelation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checks if required info is provided for cancelation": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond with Error to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event": {
+      "main": [
+        [
+          {
+            "node": "Delete row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call_id & Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call_id & Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Vapi about cancelation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Delete Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel_tool": {
+      "main": [
+        [
+          {
+            "node": "Input Arguments from cancelslot tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete row(s)": {
+      "main": [
+        [
+          {
+            "node": "Call_id & Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call_id & Response1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Vapi about cancelation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)2": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Delete row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "a2793fef-23ab-4314-a357-ccc51ae548d7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fcb7e9c283edb9059b1c5f9f94e2be167eaafdc4916179deaffcf05d4bf8f35"
+  },
+  "id": "X55rChvj0W6aZih3",
+  "tags": [
+    {
+      "createdAt": "2025-10-13T15:52:47.599Z",
+      "updatedAt": "2025-10-13T15:52:47.599Z",
+      "id": "oRErr9htYKvnBWAk",
+      "name": "Infant"
+    }
+  ]
+}
